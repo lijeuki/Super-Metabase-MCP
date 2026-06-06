@@ -3658,6 +3658,260 @@ export function getToolDefinitions() {
           }
         }
       }
+    },
+    // ════════════════════════════════════════════════════════
+    // SUPER METABASE MCP — Memory Layer
+    // ════════════════════════════════════════════════════════
+    {
+      name: 'memory_save_component',
+      description: '💾 Save or update a component (card/chart/table) in memory. Components track what was built across sessions. Use to persist created cards, their queries, viz types, and positions.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Component ID (auto-generated if not provided)' },
+          type: { type: 'string', description: 'Component type: card, chart, table, dashboard', default: 'card' },
+          name: { type: 'string', description: 'Component name' },
+          description: { type: 'string', description: 'Component description' },
+          query: { type: 'string', description: 'SQL query or MBQL' },
+          viz_type: { type: 'string', description: 'Visualization type: bar, line, pie, table, number', default: 'table' },
+          dashboard_id: { type: 'string', description: 'Parent dashboard ID' },
+          position: { type: 'object', description: 'Grid position: {x, y, w, h}' },
+          filters: { type: 'array', description: 'Array of filter objects' },
+          metadata: { type: 'object', description: 'Arbitrary metadata' },
+        }
+      }
+    },
+    {
+      name: 'memory_get_component',
+      description: '🔍 Get a component by its memory ID. Returns full component state including query, viz type, position, and metadata.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Component ID' }
+        },
+        required: ['id']
+      }
+    },
+    {
+      name: 'memory_list_components',
+      description: '📋 List all saved components with optional filters. Filter by type (card/dashboard/table), dashboard_id, or search text.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          type: { type: 'string', description: 'Filter by component type' },
+          dashboard_id: { type: 'string', description: 'Filter by dashboard ID' },
+          search: { type: 'string', description: 'Search in name, description, and query text' },
+          limit: { type: 'number', description: 'Max results', default: 50 }
+        }
+      }
+    },
+    {
+      name: 'memory_search',
+      description: '🔎 Full-text search across all components, dashboards, and insights. Returns matching results grouped by type.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search query text' },
+          limit: { type: 'number', description: 'Max results per category', default: 20 }
+        },
+        required: ['query']
+      }
+    },
+    {
+      name: 'memory_get_dashboard_layout',
+      description: '📐 Get the full dashboard layout including all its cards and their positions. Returns dashboard metadata + array of positioned cards.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          dashboard_id: { type: 'string', description: 'Dashboard ID' }
+        },
+        required: ['dashboard_id']
+      }
+    },
+    {
+      name: 'memory_get_insights',
+      description: '💡 Get all generated insights for a component. Insights are created by analyze_goal and generate_insight tools.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          component_id: { type: 'string', description: 'Component ID to get insights for' }
+        },
+        required: ['component_id']
+      }
+    },
+    {
+      name: 'memory_save_dashboard',
+      description: '📊 Save a dashboard reference to memory. Links metabase dashboard ID with local memory state.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Dashboard ID (auto-generated if not provided)' },
+          metabase_id: { type: 'number', description: 'Metabase dashboard ID' },
+          title: { type: 'string', description: 'Dashboard title' },
+          description: { type: 'string', description: 'Dashboard description' },
+          layout: { type: 'object', description: 'Layout configuration object' },
+          created_by: { type: 'string', description: 'Creator identifier' },
+          session_id: { type: 'string', description: 'Session ID' }
+        },
+        required: ['title']
+      }
+    },
+    {
+      name: 'memory_save_insight',
+      description: '🧠 Save an analytics insight to memory, linked to a specific component. Insights enrich components with generated analysis.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          component_id: { type: 'string', description: 'Component ID to attach insight to' },
+          type: { type: 'string', description: 'Insight type: trend, anomaly, comparison, summary', default: 'summary' },
+          text: { type: 'string', description: 'Human-readable insight text' },
+          data: { type: 'object', description: 'Supporting data snapshot' },
+          confidence: { type: 'number', description: 'Confidence score 0-1', default: 0.5 }
+        },
+        required: ['component_id', 'text']
+      }
+    },
+    {
+      name: 'memory_get_session',
+      description: '🔄 Get the current session context. Sessions track user goals and created components across the conversation.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Session ID (default: default)' }
+        }
+      }
+    },
+    {
+      name: 'memory_save_session',
+      description: '💿 Save session state including goals and created component references. Use to persist conversation context.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Session ID (default: default)' },
+          goals: { type: 'array', description: 'Array of goal strings' },
+          created_components: { type: 'array', description: 'Array of component IDs created this session' },
+          context: { type: 'object', description: 'Arbitrary session context data' }
+        }
+      }
+    },
+    // ════════════════════════════════════════════════════════
+    // SUPER METABASE MCP — Data Analytics Engine
+    // ════════════════════════════════════════════════════════
+    {
+      name: 'analyze_goal',
+      description: '🎯 Break down a natural language goal into actionable sub-queries and visualization types. Analyzes keywords to suggest the best chart types and query patterns for any analytical request.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          goal: { type: 'string', description: 'Natural language goal (e.g., "Buat dashboard monitoring penjualan Q1 2025")' }
+        },
+        required: ['goal']
+      }
+    },
+    {
+      name: 'generate_insight',
+      description: '💡 Generate human-readable insights from query result data. Detects trends (up/down/stable), calculates percentages, identifies best/worst periods, and measures volatility.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          data: { type: 'array', description: 'Array of data objects/rows to analyze' }
+        },
+        required: ['data']
+      }
+    },
+    {
+      name: 'suggest_visualization',
+      description: '📈 Analyze query result columns and suggest the best chart type. Detects time-series (→ line), categorical (→ bar), distribution (→ pie), multi-metric (→ scatter). Returns config with axis mappings.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          data: { type: 'array', description: 'Array of data objects/rows to analyze' }
+        },
+        required: ['data']
+      }
+    },
+    {
+      name: 'detect_anomaly',
+      description: '🚨 Detect statistical anomalies in data using standard deviation analysis. Finds values that deviate beyond the threshold (default: 2σ). Returns severity levels (medium/high) and direction (above/below).',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          data: { type: 'array', description: 'Array of data objects with at least one numeric column' },
+          threshold: { type: 'number', description: 'Standard deviation threshold (default: 2.0)', default: 2.0 }
+        },
+        required: ['data']
+      }
+    },
+    {
+      name: 'compare_segments',
+      description: '📊 Compare metrics across segments/dimensions. Calculates percentage of total, identifies concentration risk, and performs gap analysis between highest and lowest segments.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          data: { type: 'array', description: 'Array of data objects with dimension and metric columns' }
+        },
+        required: ['data']
+      }
+    },
+    {
+      name: 'analyze_trend',
+      description: '📉 Analyze trend direction, strength (R²), and slope from time-series data. Detects YoY and QoQ changes when sufficient data points available. Returns seasonal detectability assessment.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          data: { type: 'array', description: 'Array of time-series data objects ordered chronologically' }
+        },
+        required: ['data']
+      }
+    },
+    // ════════════════════════════════════════════════════════
+    // SUPER METABASE MCP — Dashboard Orchestrator
+    // ════════════════════════════════════════════════════════
+    {
+      name: 'orchestrate_dashboard',
+      description: '🏗️ Create a complete multi-card dashboard from a natural language goal. Analyzes goal, determines optimal card types, creates them in Metabase, lays them out on a grid, and saves everything to memory. Supports Indonesian and English.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          goal: { type: 'string', description: 'Natural language goal describing the dashboard (e.g., "Buat dashboard monitoring penjualan")' },
+          title: { type: 'string', description: 'Dashboard title (defaults to goal)' },
+          description: { type: 'string', description: 'Dashboard description' },
+          database_id: { type: 'number', description: 'Metabase database ID for card queries' },
+          collection_id: { type: 'number', description: 'Metabase collection ID to place cards in' }
+        },
+        required: ['goal']
+      }
+    },
+    {
+      name: 'orchestrate_card',
+      description: '🃏 Create a single card with smart defaults. Auto-detects viz type from name/description, generates basic SQL if not provided, and optionally adds card to an existing dashboard.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Card name/title' },
+          description: { type: 'string', description: 'Card description' },
+          query: { type: 'string', description: 'SQL query (auto-generated if not provided)' },
+          viz_type: { type: 'string', description: 'Visualization type (auto-detected if not provided): bar, line, pie, table, number' },
+          database_id: { type: 'number', description: 'Metabase database ID' },
+          collection_id: { type: 'number', description: 'Collection ID to place card' },
+          dashboard_id: { type: 'number', description: 'Dashboard ID to add card to (optional)' },
+          position: { type: 'object', description: 'Grid position {x, y, w, h} (auto-assigned if not provided)' }
+        },
+        required: ['name']
+      }
+    },
+    {
+      name: 'auto_layout',
+      description: '📐 Calculate optimal grid positions for N cards on a configurable column grid. Uses smart layout: single card full-width, pairs side-by-side, triples with KPI row, 4+ with grid pattern.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          count: { type: 'number', description: 'Number of cards to layout' },
+          cols: { type: 'number', description: 'Number of grid columns (default: 12)', default: 12 },
+          cards: { type: 'array', description: 'Alternative: array of cards to count' }
+        },
+        required: []
+      }
     }
   ]);
 }

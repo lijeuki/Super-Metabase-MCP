@@ -1,8 +1,8 @@
 {
-  "name": "metabase-ai-assistant",
+  "name": "super-metabase-mcp",
   "version": "4.2.0",
   "mcpName": "io.github.enessari/metabase-ai-assistant",
-  "description": "The most powerful MCP Server for Metabase - 134 tools with structured output, AI-powered SQL generation, dashboard automation, user management & enterprise BI. MCP SDK v1.26.0 compliant. Works with Claude, Cursor, and any MCP-compatible AI.",
+  "description": "A super-powered MCP server connecting any AI to Metabase with memory, dashboard orchestration, and deep data analytics.",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
@@ -24,7 +24,7 @@
     "lint": "eslint src/**/*.js"
   },
   "bin": {
-    "metabase-ai-mcp": "./src/mcp/server.js"
+    "super-metabase-mcp": "./src/mcp/server.js"
   },
   "keywords": [
     "mcp",
@@ -61,6 +61,7 @@
   "license": "Apache-2.0",
   "files": [
     "src/",
+    "SPEC.md",
     "README.md",
     "README_MCP.md",
     "LICENSE",
@@ -78,6 +79,7 @@
     "@anthropic-ai/sdk": "^0.17.0",
     "@modelcontextprotocol/sdk": "^1.26.0",
     "axios": "^1.6.5",
+    "better-sqlite3": "^11.10.0",
     "chalk": "^5.3.0",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
@@ -88,6 +90,7 @@
     "openai": "^4.26.0",
     "ora": "^8.0.1",
     "pg": "^8.16.3",
+    "uuid": "^14.0.0",
     "winston": "^3.11.0",
     "zod": "^3.22.4"
   },

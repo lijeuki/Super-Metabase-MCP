@@ -26,6 +26,9 @@ import { ActionsHandler } from './handlers/actions.js';
 import { DocsHandler } from './handlers/docs.js';
 import { SchemaHandler } from './handlers/schema.js';
 import { AnalyticsHandler } from './handlers/analytics.js';
+import { MemoryHandler } from './handlers/memory.js';
+import { AnalyticsEngineHandler } from './handlers/analytics-engine.js';
+import { OrchestratorHandler } from './handlers/orchestrator.js';
 
 // Tool system
 import { getToolDefinitions } from './tool-registry.js';
@@ -52,9 +55,9 @@ class MetabaseMCPServer {
   constructor() {
     this.server = new Server(
       {
-        name: 'metabase-ai-assistant',
-        version: '4.2.0',
-        description: 'AI-powered database operations, SQL queries, metrics, and dashboard automation for Metabase. 134 tools with structured output for enterprise BI.',
+        name: 'super-metabase-mcp',
+        version: '5.0.0',
+        description: 'Super-powered MCP server connecting any AI (Hermes, Claude, ChatGPT) to Metabase with built-in memory, dashboard orchestration, and deep data analytics. 149+ tools.',
       },
       {
         capabilities: {
@@ -81,6 +84,9 @@ class MetabaseMCPServer {
     this.docsHandler = null;
     this.schemaHandler = null;
     this.analyticsHandler = null;
+    this.memoryHandler = null;
+    this.analyticsEngineHandler = null;
+    this.orchestratorHandler = null;
 
     this.setupHandlers();
   }
@@ -146,6 +152,11 @@ class MetabaseMCPServer {
       this.docsHandler = new DocsHandler(this.metabaseClient);
       this.schemaHandler = new SchemaHandler(this.metabaseClient, this.activityLogger);
       this.analyticsHandler = new AnalyticsHandler(this.metabaseClient, this.metadataClient, this.activityLogger);
+
+      // Super Metabase MCP layers
+      this.memoryHandler = new MemoryHandler();
+      this.analyticsEngineHandler = new AnalyticsEngineHandler();
+      this.orchestratorHandler = new OrchestratorHandler(this.metabaseClient);
     } catch (error) {
       logger.error('Failed to initialize MCP server:', error);
       this.initError = error;
@@ -390,6 +401,31 @@ class MetabaseMCPServer {
       case 'meta_audit_logs': return await this.metadataHandler.handleAuditLogs(args);
       case 'meta_lineage': return await this.metadataHandler.handleLineage(args);
       case 'meta_advanced_search': return await this.metadataHandler.handleAdvancedSearch(args);
+
+      // ── Super Metabase MCP: Memory ──
+      case 'memory_save_component': return await this.memoryHandler.handleSaveComponent(args);
+      case 'memory_get_component': return await this.memoryHandler.handleGetComponent(args);
+      case 'memory_list_components': return await this.memoryHandler.handleListComponents(args);
+      case 'memory_search': return await this.memoryHandler.handleSearch(args);
+      case 'memory_get_dashboard_layout': return await this.memoryHandler.handleGetDashboardLayout(args);
+      case 'memory_get_insights': return await this.memoryHandler.handleGetInsights(args);
+      case 'memory_save_dashboard': return await this.memoryHandler.handleSaveDashboard(args);
+      case 'memory_save_insight': return await this.memoryHandler.handleSaveInsight(args);
+      case 'memory_get_session': return await this.memoryHandler.handleGetSession(args);
+      case 'memory_save_session': return await this.memoryHandler.handleSaveSession(args);
+
+      // ── Super Metabase MCP: Analytics Engine ──
+      case 'analyze_goal': return await this.analyticsEngineHandler.handleAnalyzeGoal(args);
+      case 'generate_insight': return await this.analyticsEngineHandler.handleGenerateInsight(args);
+      case 'suggest_visualization': return await this.analyticsEngineHandler.handleSuggestVisualization(args);
+      case 'detect_anomaly': return await this.analyticsEngineHandler.handleDetectAnomaly(args);
+      case 'compare_segments': return await this.analyticsEngineHandler.handleCompareSegments(args);
+      case 'analyze_trend': return await this.analyticsEngineHandler.handleAnalyzeTrend(args);
+
+      // ── Super Metabase MCP: Orchestrator ──
+      case 'orchestrate_dashboard': return await this.orchestratorHandler.handleOrchestrateDashboard(args);
+      case 'orchestrate_card': return await this.orchestratorHandler.handleOrchestrateCard(args);
+      case 'auto_layout': return await this.orchestratorHandler.handleAutoLayout(args);
 
       default:
         throw new McpError(ErrorCode.MethodNotFound, `Unknown tool: ${name}`);
